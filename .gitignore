@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Environment files — NEVER commit real secrets
+backend/.env
+frontend/.env.local
+
+# Next.js build output
+frontend/.next/
+frontend/out/
+
+# TypeScript build output
+backend/dist/
+
+# Test artifacts — curl cookie jars, pentest files
+*.txt
+!README.txt
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/settings.json
+.idea/
+
+# Logs
+*.log
+npm-debug.log*
