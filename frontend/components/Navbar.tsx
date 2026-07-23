@@ -31,7 +31,7 @@ export default function Navbar() {
   const handleLogout = async () => {
     await logout();
     setMenuOpen(false);
-    router.push("/");
+    router.push("/login");
     router.refresh();
   };
 
