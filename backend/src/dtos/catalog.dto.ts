@@ -32,7 +32,7 @@ export const createMedicineSchema = z
       "other",
     ]),
     strength: z.string().trim().max(50).optional(),
-    imageUrl: z.string().url().max(500).optional(),
+    imageUrl: z.string().max(3_000_000).optional(),
   })
   .strict();
 

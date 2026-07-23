@@ -61,7 +61,7 @@ const medicineSchema = new Schema<IMedicine>(
       required: true,
     },
     strength: { type: String, trim: true, maxlength: 50 },
-    imageUrl: { type: String, trim: true, maxlength: 500 },
+    imageUrl: { type: String, trim: true, maxlength: 3000000 },
     isActive: { type: Boolean, default: true, index: true },
   },
   { timestamps: true }
