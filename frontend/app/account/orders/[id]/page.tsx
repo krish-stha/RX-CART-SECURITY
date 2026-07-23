@@ -26,6 +26,8 @@ const STATUS_CHIP: Record<string, string> = {
   CANCELLED: "bg-red-100 text-red-700",
 };
 
+const LOCKED_PHONE_STATUSES = ["SHIPPED", "DELIVERED", "CANCELLED"];
+
 interface DetailOrder extends Order {
   prescription?: {
     _id: string;
@@ -61,6 +63,13 @@ function OrderDetail() {
   const [requestingRefund, setRequestingRefund] = useState(false);
   const [refundError, setRefundError] = useState("");
 
+  // Contact phone editing state — defaults to "" since `order` is null on
+  // first render. The actual value is populated when "Edit" is clicked.
+  const [editingPhone, setEditingPhone] = useState(false);
+  const [phoneInput, setPhoneInput] = useState("");
+  const [phoneError, setPhoneError] = useState("");
+  const [savingPhone, setSavingPhone] = useState(false);
+
   const load = () => {
     api<{ order: DetailOrder }>(`/orders/${orderId}`)
       .then((d) => setOrder(d.order))
@@ -84,6 +93,35 @@ function OrderDetail() {
     return med && (med as { requiresPrescription?: boolean }).requiresPrescription;
   });
 
+  const startEditingPhone = () => {
+    setPhoneInput(order?.contactPhone ?? "");
+    setPhoneError("");
+    setEditingPhone(true);
+  };
+
+  const savePhone = async () => {
+    if (!order) return;
+    setPhoneError("");
+    const cleaned = phoneInput.trim();
+    if (!/^(\+977)?[9][6-9]\d{8}$/.test(cleaned)) {
+      setPhoneError("Enter a valid Nepal mobile number (e.g. 9812345678).");
+      return;
+    }
+    setSavingPhone(true);
+    try {
+      await api(`/orders/${order._id}/phone`, {
+        method: "PATCH",
+        body: { contactPhone: cleaned },
+      });
+      setEditingPhone(false);
+      load();
+    } catch (err) {
+      setPhoneError(err instanceof ApiError ? err.message : "Failed to update");
+    } finally {
+      setSavingPhone(false);
+    }
+  };
+
   const hasPrescription = !!order?.prescription;
   const prescriptionApproved =
     hasPrescription &&
@@ -94,8 +132,7 @@ function OrderDetail() {
   const isUnpaid = order?.paymentStatus === "UNPAID";
   const canCustomerCancel =
     order && ["PLACED", "PAID", "PROCESSING"].includes(order.status);
-  // Refund available whenever the order was actually PAID (online or COD-delivered),
-  // within 7 days, regardless of current status  including cancelled orders.
+
   const paidEvent = order?.statusHistory
     ? [...order.statusHistory].reverse().find(
         (e) => e.status === "PAID" || e.status === "DELIVERED"
@@ -262,6 +299,8 @@ function OrderDetail() {
     );
   }
 
+  const phoneLocked = LOCKED_PHONE_STATUSES.includes(order.status);
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
       <BackButton label="Back to orders" />
@@ -407,17 +446,74 @@ function OrderDetail() {
               order.status !== "DELIVERED" &&
               order.status !== "CANCELLED" && (
                 <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-700">
-                  Cash on delivery , payment collected when your order is
+                  Cash on delivery — payment collected when your order is
                   delivered.
                 </p>
               )}
           </div>
         </section>
 
-        {/* Delivery address */}
+        {/* Delivery address + editable contact phone */}
         <section className="rounded-2xl border border-neutral-200 bg-white p-5">
-          <h2 className="font-medium">Delivery address</h2>
-          <p className="mt-2 text-sm text-neutral-600">{order.deliveryAddress}</p>
+          <h2 className="font-medium">Delivery details</h2>
+
+          <div className="mt-2 space-y-2 text-sm text-neutral-600">
+            <p className="flex items-start gap-2">
+              <span className="text-neutral-400">📍</span>
+              {order.deliveryAddress}
+            </p>
+
+            {!editingPhone ? (
+              <div className="flex items-center gap-2">
+                <span className="text-neutral-400">📞</span>
+                <span>{order.contactPhone || "No number on file"}</span>
+                {!phoneLocked && (
+                  <button
+                    onClick={startEditingPhone}
+                    className="text-xs font-medium text-emerald-600 hover:underline"
+                  >
+                    Edit
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="flex items-start gap-2">
+                <span className="mt-2 text-neutral-400">📞</span>
+                <div className="flex-1">
+                  <div className="flex flex-wrap gap-2">
+                    <input
+                      value={phoneInput}
+                      onChange={(e) => setPhoneInput(e.target.value)}
+                      placeholder="9812345678"
+                      className={`w-40 rounded-md border px-3 py-1.5 text-sm outline-none focus:border-emerald-500 ${
+                        phoneError ? "border-red-400" : "border-neutral-300"
+                      }`}
+                    />
+                    <button
+                      onClick={savePhone}
+                      disabled={savingPhone}
+                      className="rounded-md bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-400 disabled:opacity-50"
+                    >
+                      {savingPhone ? "Saving…" : "Save"}
+                    </button>
+                    <button
+                      onClick={() => { setEditingPhone(false); setPhoneError(""); }}
+                      className="rounded-md border border-neutral-300 px-3 py-1.5 text-xs text-neutral-600 hover:bg-neutral-50"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                  {phoneError && <p className="mt-1 text-xs text-red-600">{phoneError}</p>}
+                </div>
+              </div>
+            )}
+
+            {phoneLocked && (
+              <p className="text-xs text-neutral-400">
+                Contact number can no longer be changed — order is already {order.status.toLowerCase()}.
+              </p>
+            )}
+          </div>
         </section>
 
         {/* Prescription */}
@@ -636,14 +732,12 @@ function OrderDetail() {
           </section>
         )}
 
-        {/* Request refund */}
-        {/* ── Adaptive action: Cancel (+ auto refund if paid) OR Request refund ── */}
+        {/* Adaptive action: Cancel (+ auto refund if paid) OR Request refund */}
         {(() => {
           const isPaid = order.paymentStatus === "PAID";
           const notDelivered = ["PLACED", "PAID", "PROCESSING"].includes(order.status);
           const alreadyHasRefund = order.refundStatus && order.refundStatus !== "NONE";
 
-          // Case 1: Can still cancel (before shipped)
           if (notDelivered && order.status !== "CANCELLED") {
             return (
               <section className="rounded-2xl border border-neutral-200 bg-white p-5">
@@ -682,7 +776,6 @@ function OrderDetail() {
             );
           }
 
-          // Case 2: Delivered + paid + no refund yet → refund only
           if (order.status === "DELIVERED" && isPaid && !alreadyHasRefund && canRequestRefund) {
             return (
               <section className="rounded-2xl border border-neutral-200 bg-white p-5">
@@ -727,12 +820,11 @@ function OrderDetail() {
 
           return null;
         })()}
-           </div>
+      </div>
     </div>
   );
 }
 
-        
 export default function OrderDetailPage() {
   return (
     <RequireAuth roles={["customer"]}>
