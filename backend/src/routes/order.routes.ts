@@ -7,6 +7,7 @@ import {
   checkoutSchema,
   advanceOrderSchema,
   cancelOrderSchema,
+  updatePhoneSchema,
 } from "../dtos/order.dto";
 import { requestRefundSchema, processRefundSchema } from "../dtos/refund.dto";
 
@@ -15,7 +16,7 @@ const ctrl = new OrderController();
 const refund = new RefundController();
 
 // ─────────────────────────────────────────────────────────────
-// STATIC routes FIRST , Express matches routes top-to-bottom, so
+// STATIC routes FIRST — Express matches routes top-to-bottom, so
 // any literal path must be declared before the "/:id" catch-all.
 // ─────────────────────────────────────────────────────────────
 router.get("/track/:trackingNumber", ctrl.trackPublic);
@@ -31,7 +32,7 @@ router.post(
 );
 
 // ─────────────────────────────────────────────────────────────
-// REFUND routes , declared BEFORE the generic "/:id" GET so they
+// REFUND routes — declared BEFORE the generic "/:id" GET so they
 // are never shadowed. Param is named ":orderId" to match the
 // RefundController which reads req.params.orderId.
 // ─────────────────────────────────────────────────────────────
@@ -54,6 +55,15 @@ router.patch(
 // Other param routes
 // ─────────────────────────────────────────────────────────────
 router.get("/:id", protect, ctrl.getOne);
+
+router.patch(
+  "/:id/phone",
+  protect,
+  requireRole("customer"),
+  validate(updatePhoneSchema),
+  ctrl.updateContactPhone
+);
+
 router.post(
   "/:id/cancel",
   protect,

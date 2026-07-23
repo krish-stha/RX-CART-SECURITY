@@ -1,9 +1,8 @@
-import { Response } from "express";
+import { Response, Request } from "express";
 import { OrderService } from "../services/order.service";
 import { asyncHandler } from "../utils/asyncHandler";
 import { ok, created } from "../utils/apiResponse";
 import { AuthRequest } from "../middlewares/auth.middleware";
-import { Request } from "express";
 
 const service = new OrderService();
 
@@ -27,6 +26,17 @@ export class OrderController {
   trackPublic = asyncHandler(async (req: Request, res: Response) => {
     const order = await service.getByTrackingNumber(req.params.trackingNumber);
     return ok(res, { order });
+  });
+
+  // Fixed: was calling OrderService.updateContactPhone as a static method.
+  // It must go through the `service` instance, same as every other action here.
+  updateContactPhone = asyncHandler(async (req: AuthRequest, res: Response) => {
+    const order = await service.updateContactPhone(
+      req.params.id,
+      req.user!.id,
+      req.body.contactPhone
+    );
+    return ok(res, { order }, "Contact number updated");
   });
 
   advance = asyncHandler(async (req: AuthRequest, res: Response) => {
