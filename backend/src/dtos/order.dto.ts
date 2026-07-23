@@ -41,6 +41,18 @@ export const cancelOrderSchema = z
   })
   .strict();
 
+export const updatePhoneSchema = z
+  .object({
+    contactPhone: z
+      .string()
+      .trim()
+      .regex(/^(\+977)?[9][6-9]\d{8}$/, "Enter a valid Nepal mobile number (e.g. 9812345678)")
+      .max(15),
+  })
+  .strict();
+
+export type UpdatePhoneDTO = z.infer<typeof updatePhoneSchema>;
+
 export { listMedicinesQuery } from "./catalog.dto";
 
 export type AddToCartDTO = z.infer<typeof addToCartSchema>;
