@@ -181,6 +181,26 @@ export class OrderService {
     return order;
   }
 
+  async updateContactPhone(orderId: string, userId: string, contactPhone: string) {
+    if (!Types.ObjectId.isValid(orderId)) throw ApiError.notFound("Order not found");
+
+    const order = await OrderModel.findOne({ _id: orderId, user: userId });
+    if (!order) throw ApiError.notFound("Order not found");
+
+    // Only allow editing before the order ships — once it's on the way,
+    // changing the contact number could misdirect the delivery.
+    const lockedStatuses = ["SHIPPED", "DELIVERED", "CANCELLED"];
+    if (lockedStatuses.includes(order.status)) {
+      throw ApiError.badRequest(
+        `Contact number can no longer be changed — order is already ${order.status.toLowerCase()}.`
+      );
+    }
+
+    order.contactPhone = contactPhone;
+    await order.save();
+    return order;
+  }
+
   async listMine(userId: string) {
     return OrderModel.find({ user: userId })
       .sort({ createdAt: -1 })
