@@ -17,6 +17,7 @@ interface AuthState {
   setUser: (user: User | null) => void;
   setCartCount: (count: number) => void;
   bumpCart: () => void;
+  refreshCart: () => Promise<void>;
   refresh: () => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -28,6 +29,7 @@ const AuthContext = createContext<AuthState>({
   setUser: () => {},
   setCartCount: () => {},
   bumpCart: () => {},
+  refreshCart: async () => {},
   refresh: async () => {},
   logout: async () => {},
 });
@@ -37,18 +39,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [cartCount, setCartCount] = useState(0);
 
-  const refresh = useCallback(async () => {
-    try {
-      const data = await api<{ user: User }>("/auth/me");
-      setUser(data.user);
-    } catch {
-      setUser(null);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  // Fetch real cart count from backend when user is a customer
   const refreshCart = useCallback(async () => {
     try {
       const data = await api<{ cart: { items: { quantity: number }[] } }>("/cart");
@@ -59,10 +49,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Called after adding to cart — increments optimistically then syncs
   const bumpCart = useCallback(() => {
     setCartCount((prev) => prev + 1);
-    refreshCart();
+    setTimeout(() => refreshCart(), 300);
+  }, [refreshCart]);
+
+  const refresh = useCallback(async () => {
+    try {
+      const data = await api<{ user: User }>("/auth/me");
+      setUser(data.user);
+      if (data.user.role === "customer") {
+        await refreshCart();
+      }
+    } catch {
+      setUser(null);
+      setCartCount(0);
+    } finally {
+      setLoading(false);
+    }
   }, [refreshCart]);
 
   const logout = useCallback(async () => {
@@ -79,18 +83,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refresh();
   }, [refresh]);
 
-  // Load cart count when user logs in as customer
-  useEffect(() => {
-    if (user?.role === "customer") {
-      refreshCart();
-    } else {
-      setCartCount(0);
-    }
-  }, [user, refreshCart]);
-
   return (
     <AuthContext.Provider
-      value={{ user, loading, cartCount, setUser, setCartCount, bumpCart, refresh, logout }}
+      value={{
+        user,
+        loading,
+        cartCount,
+        setUser,
+        setCartCount,
+        bumpCart,
+        refreshCart,
+        refresh,
+        logout,
+      }}
     >
       {children}
     </AuthContext.Provider>
