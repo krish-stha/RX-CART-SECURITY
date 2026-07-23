@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { api, ApiError } from "@/lib/api";
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/Input";
@@ -14,12 +15,6 @@ interface SettingsForm {
   address: string;
   payments: { cod: boolean; esewa: boolean; khalti: boolean };
 }
-
-const PAGES = [
-  { slug: "about", label: "About us" },
-  { slug: "privacy", label: "Privacy policy" },
-  { slug: "terms", label: "Terms & conditions" },
-];
 
 export default function AdminSettings() {
   const initial = useSettings();
@@ -190,73 +185,23 @@ export default function AdminSettings() {
         Save settings
       </Button>
 
+      {/* Content pages — links to the dedicated structured editor */}
       <section className="rounded-2xl border border-neutral-200 bg-white p-6">
         <h2 className="font-medium">Content pages</h2>
         <p className="mt-1 text-sm text-neutral-500">
-          Edit the public About, Privacy and Terms pages.
+          Edit the public About, Privacy, and Terms pages — hero text, sections,
+          value cards, and everything else, matching the exact live layout.
         </p>
-        <div className="mt-5 space-y-8">
-          {PAGES.map((p) => (
-            <PageEditor key={p.slug} slug={p.slug} label={p.label} />
-          ))}
-        </div>
+        <Link
+          href="/admin/content"
+          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-400"
+        >
+          Open content editor
+          <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </Link>
       </section>
-    </div>
-  );
-}
-
-function PageEditor({ slug, label }: { slug: string; label: string }) {
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [msg, setMsg] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    api<{ page: { title: string; body: string } }>(`/settings/pages/${slug}`)
-      .then((d) => {
-        setTitle(d.page.title);
-        setBody(d.page.body);
-      })
-      .catch(() => {});
-  }, [slug]);
-
-  const save = async () => {
-    setMsg("");
-    setSaving(true);
-    try {
-      await api(`/settings/pages/${slug}`, {
-        method: "PUT",
-        body: { title, body },
-      });
-      setMsg("Saved");
-    } catch {
-      setMsg("Save failed");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <div className="rounded-xl border border-neutral-200 p-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium">{label}</h3>
-        {msg && <span className="text-xs text-neutral-500">{msg}</span>}
-      </div>
-      <Input
-        id={`${slug}-title`}
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        className="mt-3"
-      />
-      <textarea
-        value={body}
-        onChange={(e) => setBody(e.target.value)}
-        rows={5}
-        className="mt-3 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-900"
-      />
-      <Button variant="outline" className="mt-3 h-8 px-3 text-xs" onClick={save} loading={saving}>
-        Save {label}
-      </Button>
     </div>
   );
 }
