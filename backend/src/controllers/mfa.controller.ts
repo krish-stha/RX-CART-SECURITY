@@ -1,11 +1,14 @@
 import { Response } from "express";
 import { MfaService } from "../services/mfa.service";
+import { AuthService, RequestMeta } from "../services/auth.service";
 import { asyncHandler } from "../utils/asyncHandler";
 import { ok } from "../utils/apiResponse";
 import { AuthRequest } from "../middlewares/auth.middleware";
-import { RequestMeta } from "../services/auth.service";
+import { accessCookieOptions, refreshCookieOptions } from "../utils/token";
+import { Request } from "express";
 
 const service = new MfaService();
+const authService = new AuthService();
 
 const metaOf = (req: AuthRequest): RequestMeta => ({
   ip: req.ip,
@@ -43,5 +46,26 @@ export class MfaController {
       metaOf(req)
     );
     return ok(res, null, "MFA disabled");
+  });
+
+  // Public endpoint — user has a short-lived mfaToken from login phase 1
+  // No protect middleware — they are not logged in yet
+  verify = asyncHandler(async (req: Request, res: Response) => {
+    const meta: RequestMeta = {
+      ip: req.ip,
+      userAgent: req.headers["user-agent"],
+    };
+
+    const result = await authService.completeMfaLogin(
+      req.body.mfaToken,
+      req.body.code,
+      meta
+    );
+
+    // Set the same cookies as a normal login
+    res.cookie("accessToken", result.tokens.accessToken, accessCookieOptions);
+    res.cookie("refreshToken", result.tokens.refreshToken, refreshCookieOptions);
+
+    return ok(res, { user: result.user }, "Login successful");
   });
 }
