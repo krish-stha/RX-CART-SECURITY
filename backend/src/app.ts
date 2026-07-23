@@ -20,6 +20,7 @@ import settingsRoutes from "./routes/settings.routes";
 import paymentRoutes from "./routes/payment.routes";
 import contactRoutes from "./routes/contact.routes";
 import auditRoutes from "./routes/audit.routes";
+import pageRoutes from "./routes/page.routes";
 
 const app = express();
 
@@ -36,8 +37,8 @@ app.use(
 );
 
 
-app.use(express.json({ limit: "20kb" }));
-app.use(express.urlencoded({ extended: true, limit: "20kb" }));
+app.use(express.json({ limit: "2mb" }));
+app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 app.use(cookieParser());
 app.use(mongoSanitize());
 
@@ -51,6 +52,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/mfa", mfaRoutes);
 app.use("/api", catalogRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/pages", pageRoutes);
 app.use("/api/prescriptions", prescriptionRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/orders", orderRoutes);
