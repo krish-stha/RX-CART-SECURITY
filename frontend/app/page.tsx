@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Medicine, Paginated, ApiEnvelope, Category } from "@/lib/types";
 import HeroActions from "@/components/HeroActions";
+import MfaBanner from "@/components/MfaBanner";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000/api";
 
@@ -30,6 +31,7 @@ export default async function HomePage() {
 
   return (
     <div>
+         <MfaBanner />
       {/* ── HERO ── */}
       <section
         className="relative overflow-hidden"
