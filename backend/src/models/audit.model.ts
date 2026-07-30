@@ -1,4 +1,9 @@
-import { Schema, model, Document, Types } from "mongoose";
+﻿import {
+  Schema,
+  model,
+  type Document,
+  type Types,
+} from "mongoose";
 
 export type AuditAction =
   | "REGISTER"
@@ -14,6 +19,12 @@ export type AuditAction =
   | "MFA_FAIL"
   | "MFA_SUCCESS"
   | "MFA_BACKUP_CODE_USED"
+  | "PASSWORD_CHANGE_SUCCESS"
+  | "PASSWORD_CHANGE_FAIL"
+  | "PASSWORD_REUSE_BLOCKED"
+  | "PASSWORD_EXPIRED"
+  | "PASSWORD_RESET_REQUESTED"
+  | "PASSWORD_RESET_SUCCESS"
   | "ROLE_CHANGED"
   | "PRESCRIPTION_UPLOADED"
   | "PRESCRIPTION_APPROVED"
@@ -24,7 +35,8 @@ export type AuditAction =
   | "REFUND_REJECTED"
   | "REFUND_COMPLETED";
 
-export interface IAuditLog extends Document<Types.ObjectId> {
+export interface IAuditLog
+  extends Document<Types.ObjectId> {
   user?: Types.ObjectId;
   email?: string;
   action: AuditAction;
@@ -34,32 +46,76 @@ export interface IAuditLog extends Document<Types.ObjectId> {
   createdAt: Date;
 }
 
-const auditSchema = new Schema<IAuditLog>(
-  {
-    user: { type: Schema.Types.ObjectId, ref: "User" },
-    email: { type: String, lowercase: true, trim: true },
-    action: { type: String, required: true },
-    ip: { type: String },
-    userAgent: { type: String },
-    detail: { type: String, maxlength: 500 },
-    createdAt: { type: Date, default: Date.now, expires: "90d" },
-  },
-  { versionKey: false }
-);
+const auditSchema =
+  new Schema<IAuditLog>(
+    {
+      user: {
+        type: Schema.Types.ObjectId,
+        ref: "User",
+      },
 
-auditSchema.index({ email: 1, createdAt: -1 });
+      email: {
+        type: String,
+        lowercase: true,
+        trim: true,
+      },
 
-export const AuditModel = model<IAuditLog>("AuditLog", auditSchema);
+      action: {
+        type: String,
+        required: true,
+      },
 
-export const logAudit = (entry: {
-  user?: Types.ObjectId;
-  email?: string;
-  action: AuditAction;
-  ip?: string;
-  userAgent?: string;
-  detail?: string;
-}): void => {
-  AuditModel.create(entry).catch((err) =>
-    console.error("Audit log write failed:", err)
+      ip: {
+        type: String,
+      },
+
+      userAgent: {
+        type: String,
+      },
+
+      detail: {
+        type: String,
+        maxlength: 500,
+      },
+
+      createdAt: {
+        type: Date,
+        default: Date.now,
+        expires: "90d",
+      },
+    },
+    {
+      versionKey: false,
+    }
+  );
+
+auditSchema.index({
+  email: 1,
+  createdAt: -1,
+});
+
+export const AuditModel =
+  model<IAuditLog>(
+    "AuditLog",
+    auditSchema
+  );
+
+export const logAudit = (
+  entry: {
+    user?: Types.ObjectId;
+    email?: string;
+    action: AuditAction;
+    ip?: string;
+    userAgent?: string;
+    detail?: string;
+  }
+): void => {
+  AuditModel.create(entry).catch(
+    (error) => {
+      console.error(
+        "Audit log write failed:",
+        error
+      );
+    }
   );
 };
