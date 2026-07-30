@@ -12,6 +12,8 @@ const tabs = [
   { href: "/admin/messages", label: "Messages" },
   { href: "/admin/users", label: "Users" },
   { href: "/admin/audit", label: "Audit log" },
+  { href: "/admin/ip-access", label: "IP access" },
+  { href: "/admin/security-alerts", label: "Security alerts" },
   { href: "/admin/settings", label: "Settings" },
 ];
 

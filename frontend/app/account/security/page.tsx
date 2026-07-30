@@ -394,6 +394,19 @@ function SecuritySettings() {
         Protect your account and medical documents.
       </p>
 
+      {user?.passwordExpired && (
+        <div className="mt-6 rounded-xl border border-amber-300 bg-amber-50 p-4">
+          <p className="font-medium text-amber-900">
+            Your password has expired
+          </p>
+
+          <p className="mt-1 text-sm text-amber-800">
+            Change your password now to restore access to the rest of RxCart.
+            You will be signed out from every device after the change.
+          </p>
+        </div>
+      )}
+
       <form
         onSubmit={changePassword}
         className="mt-8 rounded-xl border border-neutral-200 p-6"

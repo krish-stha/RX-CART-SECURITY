@@ -1,4 +1,6 @@
-﻿import {
+import { createSecurityAlertFromAudit } from "../services/securityAlert.service";
+
+import {
   Schema,
   model,
   type Document,
@@ -26,6 +28,12 @@ export type AuditAction =
   | "PASSWORD_RESET_REQUESTED"
   | "PASSWORD_RESET_SUCCESS"
   | "ROLE_CHANGED"
+  | "USERS_EXPORTED"
+  | "USERS_IMPORTED"
+  | "IP_ACCESS_BLOCKED"
+  | "IP_RULE_CREATED"
+  | "IP_RULE_UPDATED"
+  | "IP_RULE_DELETED"
   | "PRESCRIPTION_UPLOADED"
   | "PRESCRIPTION_APPROVED"
   | "PRESCRIPTION_REJECTED"
@@ -110,12 +118,16 @@ export const logAudit = (
     detail?: string;
   }
 ): void => {
-  AuditModel.create(entry).catch(
-    (error) => {
-      console.error(
-        "Audit log write failed:",
-        error
-      );
-    }
-  );
+  AuditModel.create(entry)
+    .then(() =>
+      createSecurityAlertFromAudit(entry)
+    )
+    .catch(
+      (error) => {
+        console.error(
+          "Audit/security alert write failed:",
+          error
+        );
+      }
+    );
 };

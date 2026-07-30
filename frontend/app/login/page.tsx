@@ -166,7 +166,19 @@ export default function LoginPage() {
 
         await refresh();
 
-        router.push("/");
+        const account =
+          await api<{
+            user: {
+              passwordExpired: boolean;
+            };
+          }>("/auth/me");
+
+        router.push(
+          account.user.passwordExpired
+            ? "/account/security?passwordExpired=1"
+            : "/"
+        );
+
         router.refresh();
       } catch (requestError) {
         if (
@@ -239,7 +251,19 @@ export default function LoginPage() {
 
         await refresh();
 
-        router.push("/");
+        const account =
+          await api<{
+            user: {
+              passwordExpired: boolean;
+            };
+          }>("/auth/me");
+
+        router.push(
+          account.user.passwordExpired
+            ? "/account/security?passwordExpired=1"
+            : "/"
+        );
+
         router.refresh();
       } catch (requestError) {
         setError(

@@ -83,6 +83,8 @@ export interface SafeUser {
   role: string;
   mfaEnabled: boolean;
   avatar?: string;
+  passwordExpired: boolean;
+  passwordExpiresAt: string;
 }
 
 interface TokenPair {
@@ -114,6 +116,8 @@ export const toSafeUser = (
   role: user.role,
   mfaEnabled: user.mfa?.enabled ?? false,
   avatar: user.avatar,
+  passwordExpired: user.isPasswordExpired(),
+  passwordExpiresAt: user.passwordExpiresAt.toISOString(),
 });
 
 const normalizeIdentifier = (
@@ -484,6 +488,17 @@ export class AuthService {
       normalizedEmail
     );
 
+    if (user.isPasswordExpired()) {
+      logAudit({
+        user: user._id,
+        email: user.email,
+        action: "PASSWORD_EXPIRED",
+        ip: meta.ip,
+        userAgent: meta.userAgent,
+        detail: "Expired password detected during login",
+      });
+    }
+
     if (user.mfa.enabled) {
       return {
         status: "mfa_required",
@@ -558,6 +573,17 @@ export class AuthService {
     }
 
     assertMfaNotLocked(user, meta);
+
+    if (user.isPasswordExpired()) {
+      logAudit({
+        user: user._id,
+        email: user.email,
+        action: "PASSWORD_EXPIRED",
+        ip: meta.ip,
+        userAgent: meta.userAgent,
+        detail: "Expired password detected after MFA verification",
+      });
+    }
 
     const {
       valid,

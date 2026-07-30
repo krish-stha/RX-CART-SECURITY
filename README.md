@@ -84,7 +84,7 @@ Demo walkthrough
 
 It covers every major feature and most of the security controls.
 
-1. Registration and MFA setup Register a new customer account. Go to Account → Security and enable two-factor authentication , scan the QR code with Google Authenticator, enter a code to confirm. Log out and back in to show the second step now being required. This demonstrates: Argon2id password hashing, AES-256-GCM encrypted TOTP secret, two-phase login with purpose-claim tokens.
+1. Registration and MFA setup Register a new customer account. Go to Account ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ Security and enable two-factor authentication , scan the QR code with Google Authenticator, enter a code to confirm. Log out and back in to show the second step now being required. This demonstrates: Argon2id password hashing, AES-256-GCM encrypted TOTP secret, two-phase login with purpose-claim tokens.
 
 2. CAPTCHA On the login page, show the Turnstile widget. Then demonstrate server-side enforcement: hit the login endpoint directly without a token and get a 400. This shows the check is real, not cosmetic.
 
@@ -123,3 +123,82 @@ frontend/
   components/     shared UI components
   context/        auth and settings providers
   lib/            API client, types, format helpers
+
+<!-- RXCART_DOCKER_START -->
+
+## Docker deployment
+
+RxCart includes a reproducible Docker environment containing the Next.js frontend, Express API, and MongoDB database. MongoDB is isolated on an internal network, application containers run as non-root users, persistent data is stored in named volumes, and service health checks control startup order.
+
+### Files
+
+- `compose.yml`
+- `frontend/Dockerfile`
+- `frontend/.dockerignore`
+- `backend/Dockerfile`
+- `backend/.dockerignore`
+- `.env.docker.example`
+
+The installer generates `.env.docker` locally with random development secrets. That file is ignored by Git and must not be committed.
+
+### Start
+
+```powershell
+cd "C:\Users\97798\Developer\RxCart"
+docker compose --env-file .env.docker -f compose.yml up -d --build
+```
+
+Open the frontend at `http://localhost:3000`. The API health endpoint is available at `http://localhost:5000/api/health`.
+
+### Status and logs
+
+```powershell
+docker compose --env-file .env.docker -f compose.yml ps
+docker compose --env-file .env.docker -f compose.yml logs --tail=100
+```
+
+### Stop
+
+```powershell
+docker compose --env-file .env.docker -f compose.yml down
+```
+
+To also remove development database and upload volumes:
+
+```powershell
+docker compose --env-file .env.docker -f compose.yml down -v
+```
+
+### Rebuild after code changes
+
+```powershell
+docker compose --env-file .env.docker -f compose.yml up -d --build
+```
+
+The Docker configuration is implemented in the repository. Local container execution requires a working Docker installation on the host machine.
+
+<!-- RXCART_DOCKER_END -->
+
+## Automated Security Testing
+
+RxCart includes a Vitest and Supertest security regression suite covering API health, security headers, CORS, CSRF enforcement, request-size limits, controlled 404 responses, session-bound CSRF tokens, and source-level guards for critical security configuration.
+
+Run from the backend directory:
+
+```bash
+npm test
+npm run test:security
+npm run test:coverage
+```
+
+The HTML coverage report is generated in `backend/coverage/` and is excluded from version control.
+## Continuous Integration and Security Automation
+
+RxCart includes GitHub Actions automation under `.github/workflows`:
+
+- `ci.yml` installs dependencies with `npm ci`, type-checks and builds the backend, runs the automated security suite with coverage, lints and builds the frontend, and checks production dependencies for high-severity vulnerabilities.
+- `codeql.yml` performs JavaScript and TypeScript static security analysis on pushes, pull requests, a weekly schedule, and manual runs.
+- `dependency-review.yml` checks pull requests for newly introduced high-severity vulnerable dependencies.
+- `.github/dependabot.yml` schedules weekly dependency and GitHub Actions update pull requests.
+
+The CI jobs use temporary test-only environment values. Real application secrets are never stored in workflow files.

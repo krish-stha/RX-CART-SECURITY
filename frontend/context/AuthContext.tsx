@@ -7,6 +7,11 @@ import {
   useEffect,
   useState,
 } from "react";
+
+import {
+  usePathname,
+  useRouter,
+} from "next/navigation";
 import { api } from "@/lib/api";
 import { User } from "@/lib/types";
 
@@ -35,6 +40,9 @@ const AuthContext = createContext<AuthState>({
 });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [cartCount, setCartCount] = useState(0);
@@ -82,6 +90,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    if (
+      loading ||
+      !user?.passwordExpired ||
+      pathname === "/account/security"
+    ) {
+      return;
+    }
+
+    router.replace(
+      "/account/security?passwordExpired=1"
+    );
+  }, [
+    loading,
+    pathname,
+    router,
+    user,
+  ]);
 
   return (
     <AuthContext.Provider

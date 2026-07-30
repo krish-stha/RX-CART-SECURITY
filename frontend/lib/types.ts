@@ -7,6 +7,8 @@ export interface User {
   role: Role;
   mfaEnabled: boolean;
   avatar?: string;
+  passwordExpired: boolean;
+  passwordExpiresAt: string;
 }
 
 export interface Category {

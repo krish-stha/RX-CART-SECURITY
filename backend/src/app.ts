@@ -5,7 +5,7 @@ import cookieParser from "cookie-parser";
 import rateLimit from "express-rate-limit";
 import mongoSanitize from "express-mongo-sanitize";
 import multer from "multer";
-import { env } from "./config/env";
+import { env, isProd } from "./config/env";
 import { notFound, errorHandler } from "./middlewares/error.middleware";
 import { ApiError } from "./utils/apiError";
 import authRoutes from "./routes/auth.routes";
@@ -21,11 +21,118 @@ import paymentRoutes from "./routes/payment.routes";
 import contactRoutes from "./routes/contact.routes";
 import auditRoutes from "./routes/audit.routes";
 import pageRoutes from "./routes/page.routes";
+import { csrfProtection } from "./middlewares/csrf.middleware";
+import { ipAccessControl } from "./middlewares/ipAccess.middleware";
 
 const app = express();
 
-app.use(helmet());
-app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
+app.disable("x-powered-by");
+
+if (isProd) {
+  /*
+   * Render, Vercel and similar platforms forward the original client IP.
+   * Trust exactly one reverse proxy so rate limiting and audit IPs remain useful.
+   */
+  app.set("trust proxy", 1);
+}
+
+app.use(
+  helmet({
+    /*
+     * The API serves JSON rather than browser documents.
+     * CSP is applied by the Next.js frontend where it can protect rendered pages.
+     */
+    contentSecurityPolicy: false,
+
+    crossOriginEmbedderPolicy: false,
+
+    crossOriginOpenerPolicy: {
+      policy: "same-origin-allow-popups",
+    },
+
+    /*
+     * The frontend and API use different origins in development and may also be
+     * deployed separately. CORS and CSRF still enforce the trusted frontend.
+     */
+    crossOriginResourcePolicy: {
+      policy: "cross-origin",
+    },
+
+    frameguard: {
+      action: "deny",
+    },
+
+    referrerPolicy: {
+      policy: "no-referrer",
+    },
+
+    hsts: isProd
+      ? {
+          maxAge: 31_536_000,
+          includeSubDomains: true,
+          preload: false,
+        }
+      : false,
+
+    noSniff: true,
+  })
+);
+
+app.use((_req, res, next) => {
+  res.setHeader(
+    "Permissions-Policy",
+    "camera=(), microphone=(), geolocation=(), payment=(self)"
+  );
+
+  res.setHeader(
+    "X-Permitted-Cross-Domain-Policies",
+    "none"
+  );
+
+  next();
+});
+
+const corsOrigin: cors.CorsOptions["origin"] = (requestOrigin, callback) => {
+  /*
+   * Requests without an Origin header include same-origin server traffic,
+   * health checks and non-browser clients. Browser cross-origin requests
+   * must exactly match the configured frontend origin.
+   */
+  if (!requestOrigin || requestOrigin === env.CLIENT_URL) {
+    return callback(null, true);
+  }
+
+  return callback(null, false);
+};
+
+app.use(
+  cors({
+    origin: corsOrigin,
+    credentials: true,
+    methods: [
+      "GET",
+      "HEAD",
+      "POST",
+      "PUT",
+      "PATCH",
+      "DELETE",
+      "OPTIONS",
+    ],
+    allowedHeaders: [
+      "Content-Type",
+      "Authorization",
+      "X-CSRF-Token",
+    ],
+    exposedHeaders: [
+      "RateLimit-Limit",
+      "RateLimit-Remaining",
+      "RateLimit-Reset",
+      "Retry-After",
+    ],
+    optionsSuccessStatus: 204,
+    maxAge: 600,
+  })
+);
 app.use(
   rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -37,10 +144,13 @@ app.use(
 );
 
 
+app.use(ipAccessControl);
+
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 app.use(cookieParser());
 app.use(mongoSanitize());
+app.use(csrfProtection);
 
 app.get("/api/health", (_req, res) => {
   res.json({ success: true, message: "RxCart API is running", data: null });
@@ -83,3 +193,5 @@ app.use(notFound);
 app.use(errorHandler);
 
 export default app;
+
+

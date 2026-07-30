@@ -14,6 +14,9 @@ import {
 import {
   PasswordHistoryModel,
 } from "../models/passwordHistory.model";
+import {
+  LoginAttemptModel,
+} from "../models/loginAttempt.model";
 
 import {
   logAudit,
@@ -52,6 +55,21 @@ const normalizeEmail = (
   email: string
 ): string => {
   return email.trim().toLowerCase();
+};
+const hashLoginIdentifier = (
+  email: string
+): string => {
+  return crypto
+    .createHmac(
+      "sha256",
+      env.CAPTCHA_SECRET
+    )
+    .update(
+      `login-identifier:${normalizeEmail(
+        email
+      )}`
+    )
+    .digest("hex");
 };
 
 const hashResetToken = (
@@ -292,6 +310,12 @@ export class PasswordResetService {
     user.sessions = [];
 
     await user.save();
+    await LoginAttemptModel.deleteOne({
+      identifierHash:
+        hashLoginIdentifier(
+          user.email
+        ),
+    });
 
     await PasswordResetTokenModel.deleteMany({
       user: user._id,
@@ -340,3 +364,4 @@ export class PasswordResetService {
     });
   }
 }
+

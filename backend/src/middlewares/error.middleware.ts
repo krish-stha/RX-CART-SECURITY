@@ -21,6 +21,22 @@ export const errorHandler = (
       .json({ success: false, message: err.message });
   }
 
+  // Express/body-parser oversized request body
+  if (
+    typeof err === "object" &&
+    err !== null &&
+    (
+      (err as { type?: string }).type === "entity.too.large" ||
+      (err as { status?: number }).status === 413 ||
+      (err as { statusCode?: number }).statusCode === 413
+    )
+  ) {
+    return res.status(413).json({
+      success: false,
+      message: "Request body is too large",
+    });
+  }
+
   // Mongoose duplicate key (e.g. email already registered)
   if (
     typeof err === "object" &&
@@ -33,7 +49,7 @@ export const errorHandler = (
   }
 
   // Everything else: log fully on the server, say little to the client
-  console.error("💥 Unexpected error:", err);
+  console.error("ðŸ’¥ Unexpected error:", err);
   return res.status(500).json({
     success: false,
     message: isProd

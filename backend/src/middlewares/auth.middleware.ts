@@ -1,46 +1,126 @@
-import { Request, Response, NextFunction } from "express";
+import {
+  type Request,
+  type Response,
+  type NextFunction,
+} from "express";
+
+import {
+  UserModel,
+  type UserRole,
+} from "../models/user.model";
+
 import { ApiError } from "../utils/apiError";
 import { verifyAccessToken } from "../utils/token";
-import { UserRole } from "../models/user.model";
 
 export interface AuthUser {
   id: string;
   role: UserRole;
+  passwordExpired: boolean;
 }
 
 export interface AuthRequest extends Request {
   user?: AuthUser;
 }
 
-/** Requires a valid access token (httpOnly cookie, or Bearer header for API tools). */
-export const protect = (
+const PASSWORD_EXPIRY_ALLOWED_PATHS = new Set([
+  "/api/auth/me",
+  "/api/auth/logout",
+  "/api/users/me/password",
+]);
+
+const isPasswordExpiryAllowedPath = (
+  req: Request
+): boolean => {
+  return PASSWORD_EXPIRY_ALLOWED_PATHS.has(
+    req.originalUrl.split("?")[0]
+  );
+};
+
+export const protect = async (
   req: AuthRequest,
   _res: Response,
   next: NextFunction
-) => {
+): Promise<void> => {
   const bearer = req.headers.authorization;
-  const token =
-    (req.cookies?.accessToken as string | undefined) ??
-    (bearer?.startsWith("Bearer ") ? bearer.slice(7) : undefined);
 
-  if (!token) return next(ApiError.unauthorized());
+  const token =
+    (req.cookies?.accessToken as
+      | string
+      | undefined) ??
+    (bearer?.startsWith("Bearer ")
+      ? bearer.slice(7)
+      : undefined);
+
+  if (!token) {
+    next(ApiError.unauthorized());
+    return;
+  }
 
   try {
     const payload = verifyAccessToken(token);
-    if (!payload.sub) return next(ApiError.unauthorized());
-    req.user = { id: payload.sub, role: payload.role };
-    return next();
+
+    if (!payload.sub) {
+      next(ApiError.unauthorized());
+      return;
+    }
+
+    const user = await UserModel.findById(
+      payload.sub
+    ).select("role passwordExpiresAt");
+
+    if (!user) {
+      next(ApiError.unauthorized());
+      return;
+    }
+
+    const passwordExpired =
+      user.isPasswordExpired();
+
+    req.user = {
+      id: user._id.toString(),
+      role: user.role,
+      passwordExpired,
+    };
+
+    if (
+      passwordExpired &&
+      !isPasswordExpiryAllowedPath(req)
+    ) {
+      next(
+        new ApiError(
+          403,
+          "Your password has expired. Change it before continuing."
+        )
+      );
+      return;
+    }
+
+    next();
   } catch {
-    // Expired and tampered tokens get the same message ,no oracle for attackers
-    return next(ApiError.unauthorized("Session expired or invalid"));
+    next(
+      ApiError.unauthorized(
+        "Session expired or invalid"
+      )
+    );
   }
 };
 
-/** Least privilege: allow only the listed roles. Use AFTER protect. */
 export const requireRole =
   (...roles: UserRole[]) =>
-  (req: AuthRequest, _res: Response, next: NextFunction) => {
-    if (!req.user) return next(ApiError.unauthorized());
-    if (!roles.includes(req.user.role)) return next(ApiError.forbidden());
-    return next();
+  (
+    req: AuthRequest,
+    _res: Response,
+    next: NextFunction
+  ): void => {
+    if (!req.user) {
+      next(ApiError.unauthorized());
+      return;
+    }
+
+    if (!roles.includes(req.user.role)) {
+      next(ApiError.forbidden());
+      return;
+    }
+
+    next();
   };

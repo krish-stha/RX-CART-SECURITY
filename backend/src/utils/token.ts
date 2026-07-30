@@ -1,4 +1,4 @@
-import jwt, { SignOptions, JwtPayload } from "jsonwebtoken";
+﻿import jwt, { SignOptions, JwtPayload } from "jsonwebtoken";
 import crypto from "crypto";
 import { env, isProd } from "../config/env";
 import { UserRole } from "../models/user.model";
@@ -82,6 +82,7 @@ export const accessCookieOptions = {
   sameSite: "lax" as const,
   maxAge: 15 * 60 * 1000,
   path: "/",
+  priority: "high" as const,
 };
 
 export const refreshCookieOptions = {
@@ -90,4 +91,5 @@ export const refreshCookieOptions = {
   sameSite: "lax" as const,
   maxAge: env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000,
   path: "/api/auth",
+  priority: "high" as const,
 };

@@ -51,20 +51,12 @@ export const loginLimiter = rateLimit({
   },
 });
 
-export const passwordResetLimiter =
-  rateLimit({
-    windowMs: 15 * 60 * 1000,
-
-    max: 5,
-
-    standardHeaders: true,
-
-    legacyHeaders: false,
-
-    message: {
-      success: false,
-
-      message:
-        "Too many password reset requests. Try again in 15 minutes.",
-    },
-  });
+export const passwordResetLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 3,
+  message: {
+    success: false,
+    message:
+      "Too many password reset requests. Try again in 30 seconds.",
+  },
+});

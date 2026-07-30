@@ -1,0 +1,13 @@
+process.env.NODE_ENV = "test";
+process.env.PORT = "5000";
+process.env.MONGODB_URI = "mongodb://127.0.0.1:27017/rxcart_test";
+process.env.CLIENT_URL = "http://localhost:3000";
+process.env.JWT_ACCESS_SECRET = "test_access_secret_that_is_longer_than_32_characters";
+process.env.JWT_REFRESH_SECRET = "test_refresh_secret_that_is_longer_than_32_characters";
+process.env.ACCESS_TOKEN_TTL = "15m";
+process.env.REFRESH_TOKEN_TTL_DAYS = "7";
+process.env.FILE_ENCRYPTION_KEY = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+process.env.CAPTCHA_SECRET = "test_captcha_secret_that_is_longer_than_32_characters";
+process.env.SMTP_HOST = "";
+process.env.SMTP_USER = "";
+process.env.SMTP_PASS = "";

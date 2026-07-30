@@ -18,6 +18,11 @@ import {
   accessCookieOptions,
   refreshCookieOptions,
 } from "../utils/token";
+import {
+  createCsrfToken,
+  csrfCookieName,
+  csrfCookieOptions,
+} from "../utils/csrf";
 
 import {
   createCaptchaChallenge,
@@ -53,6 +58,13 @@ const setAuthCookies = (
     tokens.refreshToken,
     refreshCookieOptions
   );
+  res.cookie(
+    csrfCookieName,
+    createCsrfToken(
+      tokens.accessToken
+    ),
+    csrfCookieOptions
+  );
 };
 
 const clearAuthCookies = (
@@ -65,6 +77,13 @@ const clearAuthCookies = (
   res.clearCookie("refreshToken", {
     path: refreshCookieOptions.path,
   });
+  res.clearCookie(
+    csrfCookieName,
+    {
+      path:
+        csrfCookieOptions.path,
+    }
+  );
 };
 
 export class AuthController {
@@ -308,3 +327,4 @@ export class AuthController {
     }
   );
 }
+
